@@ -1,0 +1,601 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Iskara 派對卡</title>
+<meta name="description" content="打開就能抽的聊天卡：原來你是⋯⋯、讓兩人更親近的 36 個問題。一群人圍著一支手機就能玩。">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="/assets/favicon-32.png" sizes="32x32" type="image/png">
+<link rel="apple-touch-icon" href="/assets/apple-touch-icon.png">
+<meta name="theme-color" content="#fdfdfb" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#14161c" media="(prefers-color-scheme: dark)">
+<meta property="og:title" content="Iskara 派對卡">
+<meta property="og:description" content="打開就能抽的聊天卡：原來你是⋯⋯、讓兩人更親近的 36 個問題">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://iskara-app.github.io/play/">
+<meta property="og:image" content="https://iskara-app.github.io/assets/og-play.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Iskara 派對卡：一張翻開的問題卡">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Iskara 派對卡">
+<meta name="twitter:description" content="打開就能抽的聊天卡：原來你是⋯⋯、讓兩人更親近的 36 個問題">
+<meta name="twitter:image" content="https://iskara-app.github.io/assets/og-play.png">
+<style>
+  /* 頁面配色跟網站首頁同一組；卡片本身一律是 App 的「夜藍」，不跟著深淺色變 */
+  :root { --bg:#fdfdfb; --fg:#1c1c1e; --muted:#6b6b70; --rule:#e5e5e0; --accent:#A16B00;
+          --chip:#f1f0eb; --chip-on:#1c1c1e; --chip-on-fg:#ffffff;
+          --btn:#1c1c1e; --btn-fg:#ffffff;
+          --shadow:0 18px 44px rgba(20,22,28,.22);
+          --sky:#2B3152; --water:#161A2C; --spark:#F0A947; --foam:#F7F0E4; }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg:#14161c; --fg:#eceef2; --muted:#9a9ca5; --rule:#2a2d36; --accent:#F0A947;
+            --chip:#1f222b; --chip-on:#eceef2; --chip-on-fg:#14161c;
+            --btn:#eceef2; --btn-fg:#14161c;
+            --shadow:0 18px 44px rgba(0,0,0,.55); }
+  }
+  * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  html, body { height:100%; }
+  body { margin:0; background:var(--bg); color:var(--fg);
+         font:16px/1.6 -apple-system, BlinkMacSystemFont, "PingFang TC", "Noto Sans TC", sans-serif;
+         -webkit-font-smoothing:antialiased; overscroll-behavior:none; }
+  button { font:inherit; color:inherit; background:none; border:0; padding:0; cursor:pointer; }
+  button:focus-visible, a:focus-visible { outline:2px solid var(--accent); outline-offset:3px; border-radius:10px; }
+
+  .app { height:100vh; height:100dvh; display:flex; flex-direction:column;
+         max-width:34rem; margin:0 auto;
+         padding:max(.75rem, env(safe-area-inset-top)) 1rem max(.75rem, env(safe-area-inset-bottom)); }
+
+  header { display:flex; align-items:center; justify-content:space-between; min-height:2.75rem; }
+  .brand { display:inline-flex; align-items:center; gap:.45rem; color:var(--fg); text-decoration:none;
+           font-weight:600; letter-spacing:.03em; }
+  .brand svg { width:18px; height:18px; }
+  .share { display:inline-flex; align-items:center; gap:.35rem; color:var(--muted); font-size:.92rem;
+           padding:.45rem .2rem .45rem .6rem; min-height:2.75rem; }
+  .share svg { width:18px; height:18px; }
+
+  .packs { display:flex; gap:.4rem; background:var(--chip); border-radius:999px; padding:.25rem; margin-top:.25rem; }
+  .packs button { flex:1; padding:.5rem .6rem; border-radius:999px; font-size:.95rem; color:var(--muted);
+                  white-space:nowrap; transition:background .2s, color .2s; }
+  .packs button[aria-selected="true"] { background:var(--chip-on); color:var(--chip-on-fg); font-weight:600; }
+  .summary { color:var(--muted); font-size:.86rem; text-align:center; margin:.6rem 0 0; min-height:1.4em; }
+
+  .levels { display:flex; justify-content:center; gap:.5rem; margin-top:.7rem; }
+  .levels[hidden] { display:none; }
+  .levels button { border:1px solid var(--rule); border-radius:999px; padding:.35rem .95rem; font-size:.92rem;
+                   color:var(--muted); min-height:2.5rem; transition:border-color .2s, color .2s; }
+  .levels button .n { font-size:.8rem; opacity:.75; margin-left:.25rem; font-variant-numeric:tabular-nums; }
+  .levels button[aria-pressed="true"] { border-color:var(--accent); color:var(--fg); font-weight:600; }
+  .levels button:disabled { opacity:.4; cursor:default; }
+
+  /* ── 卡堆 ─────────────────────────────────────────── */
+  .stage { flex:1; min-height:0; display:flex; align-items:center; justify-content:center;
+           padding:1rem 0 .5rem; touch-action:none; }
+  .pile { position:relative; height:min(100%, calc((100vw - 3rem) / .7), 600px); aspect-ratio:7 / 10;
+          container-type:size; }
+  .card { position:absolute; inset:0; perspective:1400px; touch-action:none; user-select:none;
+          -webkit-user-select:none; transform-origin:50% 100%; will-change:transform; }
+  .card.top { z-index:2; cursor:pointer; }
+  .card.top.revealed { cursor:grab; }
+  .card.top.dragging { cursor:grabbing; }
+  .flipper { position:absolute; inset:0; transform-style:preserve-3d; transition:transform .55s ease-in-out; }
+  .card.revealed .flipper { transform:rotateY(180deg); }
+  .face { position:absolute; inset:0; border-radius:9.4cqw; overflow:hidden;
+          -webkit-backface-visibility:hidden; backface-visibility:hidden; box-shadow:var(--shadow); }
+
+  /* 卡背：夜藍、火花、水面倒影、兩道內框（跟 App 的 CardBack 同一個設計） */
+  .back { background:linear-gradient(180deg, var(--sky), var(--water)); }
+  .back svg { position:absolute; inset:0; width:100%; height:100%; }
+  .back .title { position:absolute; left:0; right:0; bottom:8.5cqh; text-align:center; color:var(--foam);
+                 font-size:6.4cqw; font-weight:600; letter-spacing:.12em; }
+  .back .title small { display:block; font-size:4.2cqw; font-weight:400; letter-spacing:.04em; opacity:.75; margin-top:.2em; }
+  .back::after { content:""; position:absolute; inset:-20%; pointer-events:none;
+                 background:linear-gradient(105deg, transparent 40%, rgba(247,240,228,.10) 50%, transparent 60%);
+                 transform:translateX(-70%); animation:shimmer 5.5s ease-in-out infinite; }
+  @keyframes shimmer { 0%, 55% { transform:translateX(-70%); } 85%, 100% { transform:translateX(70%); } }
+  .back, .front { border:1.5px solid rgba(240,169,71,.55); }
+
+  /* 卡面：天空到水面的斜漸層，上緣一點火光，火花在題目上面 */
+  .front { transform:rotateY(180deg);
+           background:radial-gradient(120% 75% at 50% 0%, rgba(240,169,71,.28), transparent 60%),
+                      linear-gradient(135deg, var(--sky), var(--water));
+           display:flex; flex-direction:column; align-items:center; justify-content:center;
+           padding:9cqw 9.5cqw; color:var(--foam); text-align:center; }
+  .front svg { width:7.4cqw; height:7.4cqw; margin-bottom:5cqw; flex:none; }
+  .front p { margin:0; font-family:ui-serif, "New York", Georgia, "PingFang TC", "Noto Serif TC", serif;
+             font-size:7.6cqw; line-height:1.62; letter-spacing:.02em; text-wrap:balance; line-break:strict; }
+  .front p .w { white-space:nowrap; }
+  .front p.long { font-size:6.6cqw; }
+  .front p.longer { font-size:5.8cqw; }
+  .front .no { position:absolute; left:0; right:0; bottom:6cqh; font-size:3.8cqw; letter-spacing:.08em; opacity:.55; }
+
+  /* 一層翻完了 */
+  .done { position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center;
+          gap:.9rem; text-align:center; border:1.5px dashed var(--rule); border-radius:9.4cqw; padding:8cqw; }
+  .done[hidden] { display:none; }
+  .done h2 { margin:0; font-size:1.15rem; font-weight:600; }
+  .done p { margin:0; color:var(--muted); font-size:.92rem; }
+  .done .row { display:flex; flex-wrap:wrap; justify-content:center; gap:.5rem; margin-top:.3rem; }
+  .done button { border:1px solid var(--rule); border-radius:999px; padding:.5rem 1.1rem; min-height:2.75rem; }
+  .done button.primary { background:var(--btn); color:var(--btn-fg); border-color:var(--btn); font-weight:600; }
+
+  .controls { display:flex; align-items:center; justify-content:center; gap:1rem; padding:.4rem 0 .2rem; min-height:3.6rem; }
+  .main-btn { background:var(--btn); color:var(--btn-fg); font-weight:600; font-size:1.02rem;
+              border-radius:999px; padding:.8rem 2.4rem; min-width:9.5rem; min-height:3rem; }
+  .main-btn:active { opacity:.85; }
+  .main-btn[hidden] { display:none; }
+  .count { color:var(--muted); font-size:.86rem; text-align:center; min-height:1.4em; font-variant-numeric:tabular-nums; }
+  .hint { color:var(--muted); font-size:.8rem; text-align:center; min-height:1.3em; opacity:.8; }
+
+  footer { margin-top:.6rem; padding-top:.7rem; border-top:1px solid var(--rule); text-align:center;
+           font-size:.84rem; color:var(--muted); }
+  footer a { color:var(--accent); text-decoration:none; font-weight:600; }
+  footer a.policy { color:var(--muted); font-weight:400; margin-left:.6rem; font-size:.78rem; }
+
+  .toast { position:fixed; left:50%; bottom:calc(5.5rem + env(safe-area-inset-bottom)); transform:translate(-50%, 1rem);
+           background:var(--btn); color:var(--btn-fg); padding:.7rem 1.1rem; border-radius:14px; font-size:.9rem;
+           max-width:min(26rem, calc(100vw - 2rem)); line-height:1.55; opacity:0; pointer-events:none;
+           transition:opacity .25s, transform .25s; z-index:10; }
+  .toast.show { opacity:1; transform:translate(-50%, 0); }
+
+  @media (prefers-reduced-motion: reduce) {
+    .flipper { transition:none; }
+    .card.revealed .flipper { transform:none; }
+    .card .front { transform:none; opacity:0; transition:opacity .35s; }
+    .card .back { transition:opacity .35s; }
+    .card.revealed .front { opacity:1; }
+    .card.revealed .back { opacity:0; }
+    .back::after { animation:none; display:none; }
+  }
+  @media (max-height: 640px) {
+    .summary { display:none; }
+    .levels { margin-top:.5rem; }
+  }
+</style>
+</head>
+<body>
+<div class="app">
+
+<header>
+  <a class="brand" href="/">
+    <svg viewBox="0 0 100 100" aria-hidden="true"><path fill="#F0A947" d="M100,50 L57.39,53.06 L63.43,63.43 L53.06,57.39 L50,100 L46.94,57.39 L36.57,63.43 L42.61,53.06 L0,50 L42.61,46.94 L36.57,36.57 L46.94,42.61 L50,0 L53.06,42.61 L63.43,36.57 L57.39,46.94 Z"/></svg>
+    Iskara
+  </a>
+  <button class="share" id="share" type="button" aria-label="分享這一頁">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="M7.5 7.5 12 3l4.5 4.5"/><path d="M5 12v6.5A2.5 2.5 0 0 0 7.5 21h9a2.5 2.5 0 0 0 2.5-2.5V12"/></svg>
+    分享
+  </button>
+</header>
+
+<div class="packs" id="packs" role="tablist" aria-label="卡包"></div>
+<p class="summary" id="summary"></p>
+<div class="levels" id="levels" role="group" aria-label="深淺"></div>
+
+<main class="stage" id="stage">
+  <div class="pile" id="pile">
+    <div class="card under" id="under" aria-hidden="true">
+      <div class="flipper"><div class="face back"></div></div>
+    </div>
+    <div class="card top" id="top" role="button" tabindex="0">
+      <div class="flipper">
+        <div class="face back"></div>
+        <div class="face front"><svg viewBox="0 0 100 100" aria-hidden="true"><path fill="#F0A947" d="M100,50 L57.39,53.06 L63.43,63.43 L53.06,57.39 L50,100 L46.94,57.39 L36.57,63.43 L42.61,53.06 L0,50 L42.61,46.94 L36.57,36.57 L46.94,42.61 L50,0 L53.06,42.61 L63.43,36.57 L57.39,46.94 Z"/></svg><p id="question"></p><span class="no" id="no"></span></div>
+      </div>
+    </div>
+    <div class="done" id="done" hidden>
+      <h2 id="doneTitle"></h2>
+      <p id="doneText"></p>
+      <div class="row" id="doneRow"></div>
+    </div>
+  </div>
+</main>
+
+<div class="controls"><button class="main-btn" id="main" type="button">翻開</button></div>
+<div class="count" id="count" aria-live="polite"></div>
+<div class="hint" id="hint"></div>
+
+<footer>
+  每天一題、寫給自己的日記 ·
+  <a id="appLink" href="https://apps.apple.com/app/apple-store/id6804740116?pt=129339151&amp;ct=web_play&amp;mt=8">Iskara App</a>
+  <a class="policy" href="/privacy/#play">隱私</a>
+</footer>
+
+</div>
+<div class="toast" id="toast" role="status"></div>
+
+<script src="packs.js"></script>
+<script>
+(function () {
+  'use strict';
+  var PACKS = window.ISKARA_PACKS || [];
+  var LEVEL_NAMES = { 1: '破冰', 2: '入水', 3: '深潛' };
+  // 跟 App 的 CardPalette.at(depth) 一樣：破冰調亮一點、深潛壓暗（夜藍那組算好的值）
+  var DEPTH = {
+    1: { sky: '#4C5069', water: '#313442' },
+    2: { sky: '#2B3152', water: '#161A2C' },
+    3: { sky: '#181B2D', water: '#0C0E18' }
+  };
+  var SPARK = 'M100,50 L57.39,53.06 L63.43,63.43 L53.06,57.39 L50,100 L46.94,57.39 L36.57,63.43 L42.61,53.06 L0,50 L42.61,46.94 L36.57,36.57 L46.94,42.61 L50,0 L53.06,42.61 L63.43,36.57 L57.39,46.94 Z';
+  var reduceMotion = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  var $ = function (id) { return document.getElementById(id); };
+  var top = $('top'), under = $('under'), pile = $('pile'), stage = $('stage');
+
+  // 卡背的圖（火花、光暈、水面倒影、兩道內框），viewBox 跟卡一樣 7:10
+  var BACK_SVG =
+    '<svg viewBox="0 0 140 200" aria-hidden="true">' +
+    '<defs>' +
+    '<radialGradient id="g-spark" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="#FFFFFF"/><stop offset=".55" stop-color="#F0A847"/><stop offset="1" stop-color="#C97F1F"/></radialGradient>' +
+    '<radialGradient id="g-glow" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="#F0A847" stop-opacity=".45"/><stop offset="1" stop-color="#F0A847" stop-opacity="0"/></radialGradient>' +
+    '<radialGradient id="g-refl" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="#FFFFFF" stop-opacity=".5"/><stop offset=".45" stop-color="#F0A847" stop-opacity=".12"/><stop offset="1" stop-color="#F0A847" stop-opacity="0"/></radialGradient>' +
+    '</defs>' +
+    '<rect x="9" y="9" width="122" height="182" rx="14" fill="none" stroke="#F0A947" stroke-opacity=".32" stroke-width="1"/>' +
+    '<rect x="15" y="15" width="110" height="170" rx="10" fill="none" stroke="#F0A947" stroke-opacity=".14" stroke-width=".75"/>' +
+    '<circle cx="70" cy="74" r="40" fill="url(#g-glow)"/>' +
+    '<ellipse cx="70" cy="110" rx="46" ry="6" fill="url(#g-refl)"/>' +
+    '<g fill="#F7F0E3"><rect x="61" y="119" width="18" height="2" rx="1" opacity=".16"/><rect x="53" y="128" width="34" height="2.2" rx="1.1" opacity=".12"/><rect x="59" y="137" width="22" height="2" rx="1" opacity=".08"/></g>' +
+    '<g transform="translate(46,50) scale(.48)"><path d="' + SPARK + '" fill="url(#g-spark)"/></g>' +
+    '</svg>';
+  document.querySelectorAll('.face.back').forEach(function (el) {
+    el.innerHTML = BACK_SVG + '<div class="title"></div>';
+  });
+
+  // ── 狀態：每一包、每一層各自一疊，換包換層都保留進度 ──────────────
+  function shuffle(a) {
+    for (var i = a.length - 1; i > 0; i--) {
+      var j = Math.floor(Math.random() * (i + 1));
+      var t = a[i]; a[i] = a[j]; a[j] = t;
+    }
+    return a;
+  }
+  var state = PACKS.map(function (p) {
+    var levels = [];
+    p.cards.forEach(function (c) { if (levels.indexOf(c.l) < 0) levels.push(c.l); });
+    levels.sort();
+    var decks = {};
+    levels.forEach(function (lv) {
+      var cards = p.cards.filter(function (c) { return c.l === lv; });
+      decks[lv] = { cards: p.inOrder ? cards : shuffle(cards.slice()), pos: 0 };
+    });
+    return { levels: levels, decks: decks, level: levels[0] };
+  });
+  var packIndex = 0;
+  var revealed = false;
+  var busy = false;
+
+  var params = new URLSearchParams(location.search);
+  PACKS.forEach(function (p, i) { if (params.get('p') === p.key) packIndex = i; });
+
+  // ── 計數（隱私政策〈網頁版派對卡〉那一段）──────────────────────────
+  // 只送「哪一包、哪一種事、從 Threads 來還是別處」，server 那邊只把當天的數字加一
+  // （record_web_play，MyDiary 的 migration 20261210000001）。沒有 cookie、沒有
+  // localStorage、不帶任何識別；一次打開頁面裡每包每種最多送一次，重新整理就重來。
+  // 只在正式網址送 —— 本機預覽、別人轉存的副本都不會灌進數字。
+  var SUPA = window.ISKARA_SUPABASE;
+  var source = params.get('ct') ? 'threads' : 'other';
+  var sent = {};
+  var flipped = PACKS.map(function () { return 0; });
+  function track(event) {
+    var p = PACKS[packIndex];
+    if (!SUPA || !p || !p.id || location.hostname !== 'iskara-app.github.io') return;
+    var k = p.id + '|' + event;
+    if (sent[k]) return;
+    sent[k] = true;
+    try {
+      fetch(SUPA.url + '/rest/v1/rpc/record_web_play', {
+        method: 'POST',
+        keepalive: true,
+        headers: { 'apikey': SUPA.key, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ pack: p.id, event: event, source: source })
+      }).catch(function () {});
+    } catch (e) {}
+  }
+  function countFlip() {
+    var n = ++flipped[packIndex];
+    if (n === 1) track('start');
+    if (n === 5) track('five');
+    if (n === 15) track('fifteen');
+    if (n === 30) track('thirty');
+  }
+
+  function pack() { return PACKS[packIndex]; }
+  function st() { return state[packIndex]; }
+  function deck() { return st().decks[st().level]; }
+  function layered() { return st().levels.length > 1; }
+  function current() { var d = deck(); return d.cards[d.pos]; }
+  function remaining(lv) { var d = st().decks[lv]; return d.cards.length - d.pos; }
+
+  // ── 畫面 ──────────────────────────────────────────────
+  function renderPacks() {
+    var box = $('packs');
+    box.innerHTML = '';
+    PACKS.forEach(function (p, i) {
+      var b = document.createElement('button');
+      b.type = 'button';
+      b.setAttribute('role', 'tab');
+      b.setAttribute('aria-selected', i === packIndex ? 'true' : 'false');
+      b.textContent = p.short;
+      b.addEventListener('click', function () { switchPack(i); });
+      box.appendChild(b);
+    });
+    $('summary').textContent = pack().summary;
+  }
+
+  function renderLevels() {
+    var box = $('levels');
+    box.innerHTML = '';
+    box.hidden = !layered();
+    if (!layered()) return;
+    st().levels.forEach(function (lv) {
+      var b = document.createElement('button');
+      b.type = 'button';
+      var left = remaining(lv) - (lv === st().level && revealed ? 1 : 0);
+      b.setAttribute('aria-pressed', lv === st().level ? 'true' : 'false');
+      b.innerHTML = (LEVEL_NAMES[lv] || ('第 ' + lv + ' 層')) + '<span class="n">' + Math.max(left, 0) + '</span>';
+      b.disabled = remaining(lv) === 0 && lv !== st().level;
+      b.addEventListener('click', function () { switchLevel(lv); });
+      box.appendChild(b);
+    });
+  }
+
+  function paintDepth(el, lv) {
+    var c = DEPTH[layered() ? lv : 2] || DEPTH[2];
+    el.style.setProperty('--sky', c.sky);
+    el.style.setProperty('--water', c.water);
+  }
+
+  function backTitle() {
+    if (layered()) return LEVEL_NAMES[st().level] || '';
+    return '';
+  }
+
+  function render() {
+    var d = deck();
+    var card = current();
+    var lv = st().level;
+    var empty = !card;
+
+    $('done').hidden = !empty;
+    top.style.display = empty ? 'none' : '';
+    under.style.display = (!empty && d.pos + 1 < d.cards.length) ? '' : 'none';
+    paintDepth(top, lv);
+    paintDepth(under, lv);
+    document.querySelectorAll('.face.back .title').forEach(function (t) { t.textContent = backTitle(); });
+
+    if (!empty) {
+      var q = $('question');
+      setQuestion(q, card.t);
+      q.className = card.t.length > 44 ? 'longer' : (card.t.length > 30 ? 'long' : '');
+      $('no').textContent = pack().inOrder ? ('第 ' + (d.pos + 1) + ' 題') : '';
+      top.setAttribute('aria-label', revealed ? card.t : '蓋著的卡，點一下翻開');
+    } else {
+      renderDone();
+    }
+
+    var main = $('main');
+    main.hidden = empty;
+    main.textContent = revealed ? '下一張' : '翻開';
+    if (revealed && d.pos + 1 >= d.cards.length) main.textContent = pack().inOrder ? '聊完了' : '這層翻完了';
+
+    if (empty) {
+      $('count').textContent = '';
+    } else if (pack().inOrder) {
+      $('count').textContent = '第 ' + (d.pos + 1) + ' 題・共 ' + d.cards.length + ' 題';
+    } else {
+      var left = remaining(lv) - (revealed ? 1 : 0);
+      $('count').textContent = left > 0 ? ('這層還有 ' + left + ' 張') : '這是這層最後一張';
+    }
+    $('hint').textContent = revealed ? '左右滑也可以換下一張' : '';
+    renderLevels();
+  }
+
+  // 中文換行不要把一個詞切開（「吃晚／餐」）。App 用 BalancedLineBreaker；網頁用瀏覽器內建的
+  // 斷詞把每個詞包成不換行的一段，標點黏在前一個詞後面。不支援 Intl.Segmenter 的瀏覽器照字換行
+  var segmenter = (window.Intl && Intl.Segmenter) ? new Intl.Segmenter('zh-Hant', { granularity: 'word' }) : null;
+  function setQuestion(el, text) {
+    el.textContent = '';
+    if (!segmenter) { el.textContent = text; return; }
+    var words = [];
+    Array.from(segmenter.segment(text)).forEach(function (s) {
+      if (!s.isWordLike && words.length && !/^\s+$/.test(s.segment)) words[words.length - 1] += s.segment;
+      else words.push(s.segment);
+    });
+    words.forEach(function (w) {
+      var span = document.createElement('span');
+      span.className = 'w';
+      span.textContent = w;
+      el.appendChild(span);
+    });
+  }
+
+  function renderDone() {
+    var p = pack(), s = st();
+    track('done');
+    var row = $('doneRow');
+    row.innerHTML = '';
+    if (p.inOrder) {
+      $('doneTitle').textContent = '36 題都聊完了';
+      $('doneText').textContent = '從第一題聊到這裡，花了多久？';
+      addDoneButton('從第一題開始', true, function () { restartLevel(); });
+      return;
+    }
+    $('doneTitle').textContent = (LEVEL_NAMES[s.level] || '這一層') + '翻完了';
+    var others = s.levels.filter(function (lv) { return lv !== s.level && remaining(lv) > 0; });
+    $('doneText').textContent = others.length ? '換一層繼續，或把這層重新洗一次。' : '三層都翻完了。';
+    others.forEach(function (lv, i) {
+      addDoneButton('換到' + LEVEL_NAMES[lv], i === 0, function () { switchLevel(lv); });
+    });
+    addDoneButton('重新洗這層', others.length === 0, function () { restartLevel(); });
+  }
+
+  function addDoneButton(label, primary, fn) {
+    var b = document.createElement('button');
+    b.type = 'button';
+    b.textContent = label;
+    if (primary) b.className = 'primary';
+    b.addEventListener('click', fn);
+    $('doneRow').appendChild(b);
+  }
+
+  // ── 動作 ──────────────────────────────────────────────
+  function setRevealed(v, animate) {
+    var flipper = top.querySelector('.flipper');
+    if (!animate) {
+      flipper.style.transition = 'none';
+      top.classList.toggle('revealed', v);
+      void flipper.offsetWidth;
+      flipper.style.transition = '';
+    } else {
+      top.classList.toggle('revealed', v);
+    }
+    revealed = v;
+  }
+
+  function reveal() {
+    if (busy || revealed || !current()) return;
+    setRevealed(true, true);
+    countFlip();
+    render();
+  }
+
+  // 翻開的那張推出去，底下那張（一樣是卡背）就在原地。推完把上面那張蓋回來、放回正中間、
+  // 換上下一題 —— 它是卡背朝上的，所以換題目的那一刻看不到
+  function deal(dir) {
+    if (busy || !revealed) return;
+    busy = true;
+    var w = stage.clientWidth || 400;
+    var done = function () {
+      top.removeEventListener('transitionend', onEnd);
+      clearTimeout(timer);
+      top.style.transition = 'none';
+      top.style.transform = '';
+      setRevealed(false, false);
+      deck().pos += 1;
+      void top.offsetWidth;
+      top.style.transition = '';
+      busy = false;
+      render();
+    };
+    var onEnd = function (e) { if (e.target === top && e.propertyName === 'transform') done(); };
+    var timer = setTimeout(done, 450);
+    if (reduceMotion) { done(); return; }
+    top.addEventListener('transitionend', onEnd);
+    top.style.transition = 'transform .26s cubic-bezier(.5,0,.9,.5)';
+    top.style.transform = 'translate(' + (dir * (w + 240)) + 'px, -44px) rotate(' + (dir * 14) + 'deg)';
+  }
+
+  function mainAction() {
+    if (!revealed) reveal(); else deal(1);
+  }
+
+  // 換層：看過題目才換層的話，那一張算用掉了（跟 App 一樣，不會再翻到同一張）
+  function leaveCurrent() {
+    if (revealed) { deck().pos += 1; setRevealed(false, false); }
+  }
+  function switchLevel(lv) {
+    if (busy || lv === st().level) return;
+    leaveCurrent();
+    st().level = lv;
+    render();
+  }
+  function switchPack(i) {
+    if (busy || i === packIndex) return;
+    leaveCurrent();
+    packIndex = i;
+    var url = new URL(location.href);
+    url.searchParams.delete('ct');
+    if (i === 0) url.searchParams.delete('p'); else url.searchParams.set('p', pack().key);
+    history.replaceState(null, '', url.pathname + url.search);
+    renderPacks();
+    render();
+    track('open');
+  }
+  function restartLevel() {
+    var p = pack(), d = deck();
+    d.pos = 0;
+    if (!p.inOrder) shuffle(d.cards);
+    setRevealed(false, false);
+    render();
+  }
+
+  // ── 手勢：翻開的卡左右滑掉，兩邊都是下一張；蓋著的點一下翻開 ──────────
+  var drag = null;
+  top.addEventListener('pointerdown', function (e) {
+    if (busy) return;
+    drag = { x: e.clientX, y: e.clientY, dx: 0, moved: false, id: e.pointerId };
+    if (revealed) { top.setPointerCapture(e.pointerId); top.classList.add('dragging'); }
+  });
+  top.addEventListener('pointermove', function (e) {
+    if (!drag || drag.id !== e.pointerId || !revealed) return;
+    drag.dx = e.clientX - drag.x;
+    var dy = (e.clientY - drag.y) * 0.25;
+    if (Math.abs(drag.dx) > 4) drag.moved = true;
+    top.style.transition = 'none';
+    top.style.transform = 'translate(' + drag.dx + 'px,' + dy + 'px) rotate(' + (drag.dx * 0.05) + 'deg)';
+  });
+  function endDrag(e) {
+    if (!drag || drag.id !== e.pointerId) return;
+    var d = drag; drag = null;
+    top.classList.remove('dragging');
+    if (!revealed) { if (e.type === 'pointerup') reveal(); return; }
+    if (Math.abs(d.dx) > 96) { deal(d.dx > 0 ? 1 : -1); return; }
+    top.style.transition = 'transform .35s cubic-bezier(.2,.9,.3,1.2)';
+    top.style.transform = '';
+  }
+  top.addEventListener('pointerup', endDrag);
+  top.addEventListener('pointercancel', endDrag);
+  top.addEventListener('keydown', function (e) {
+    if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); mainAction(); }
+  });
+  document.addEventListener('keydown', function (e) {
+    if (e.target.tagName === 'BUTTON' || e.target === top) return;
+    if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') { if (revealed) deal(e.key === 'ArrowRight' ? 1 : -1); }
+    else if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); mainAction(); }
+  });
+  $('main').addEventListener('click', mainAction);
+
+  // ── 分享、提示 ─────────────────────────────────────────
+  var toastTimer;
+  function toast(msg, ms) {
+    var t = $('toast');
+    t.textContent = msg;
+    t.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { t.classList.remove('show'); }, ms || 2200);
+  }
+  $('share').addEventListener('click', function () {
+    track('share');
+    var url = location.origin + location.pathname + (packIndex ? ('?p=' + pack().key) : '');
+    var data = { title: 'Iskara 派對卡', text: pack().title, url: url };
+    if (navigator.share) {
+      navigator.share(data).catch(function () {});
+    } else if (navigator.clipboard) {
+      navigator.clipboard.writeText(url).then(function () { toast('已複製連結'); }, function () { toast(url, 4000); });
+    } else {
+      toast(url, 4000);
+    }
+  });
+
+  // Threads / IG / FB 等的內建瀏覽器開不了 App Store（跟首頁同一個判斷）。玩卡不受影響，
+  // 只有按 App 連結時提示改用 Safari
+  var ua = navigator.userAgent || '';
+  var inApp = /FBAN|FBAV|FB_IAB|Instagram|Threads|Barcelona|Line\/|MicroMessenger|Twitter|musical_ly|Snapchat/i.test(ua);
+  $('appLink').addEventListener('click', function (e) {
+    track('app');
+    if (!inApp) return;
+    e.preventDefault();
+    toast('這個內建瀏覽器開不了 App Store。點右上角的 ⋯，選「在瀏覽器開啟」就可以了。', 5000);
+  });
+
+  if (!PACKS.length) {
+    $('question').textContent = '卡片載入失敗，重新整理看看。';
+    return;
+  }
+  renderPacks();
+  render();
+  track('open');
+})();
+</script>
+</body>
+</html>
